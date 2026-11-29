@@ -1,0 +1,14 @@
+# Exclude heavy video files, temp frames, and auto-downloaded Vulkan binaries
+input_videos/*.mp4
+input_videos/*.mov
+input_videos/*.mkv
+input_videos/*.webm
+output_videos/*.mp4
+output_videos/*.mov
+output_videos/*.mkv
+output_videos/*.webm
+temp_frames/
+bin/
+__pycache__/
+*.pyc
+.DS_Store

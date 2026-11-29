@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upscale Video — 4K Video Upscaler Dashboard</title>
+  <style>
+    :root {
+      --bg-page: #f0f0f2;
+      --card-white: #ffffff;
+      --card-right: #f5f5f7;
+      --border-soft: #e2e2e6;
+      --cyan-active: #00b8e6;
+      --pill-track: #e6e6ea;
+      --pill-active: #ffffff;
+      --text-main: #1c1c1e;
+      --text-muted: #86868b;
+      --text-sub: #6e6e73;
+      --accent-dark: #1c1c1e;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle iridescent top border bar from screenshot */
+    .top-rainbow {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(
+        90deg,
+        #34d399 0%,
+        #38bdf8 25%,
+        #e5e7eb 45%,
+        #a855f7 65%,
+        #ec4899 80%,
+        #e5e7eb 100%
+      );
+    }
+
+    .page-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 24px 18px;
+    }
+
+    /* Header Row */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid #dcdce0;
+      background: #e9e9ed;
+      color: #3a3a3c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .back-btn:hover {
+      background: #dedee3;
+      transform: translateX(-1px);
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .title-group p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 400;
+    }
+
+    .header-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: #e6e6ea;
+      color: #48484a;
+      border: 1px solid #dcdce0;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .mini-pill:hover {
+      background: #dcdce2;
+    }
+    .mini-pill.active-pill {
+      background: #1c1c1e;
+      color: #ffffff;
+      border-color: #1c1c1e;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ca3af;
+    }
+    .dot.green { background: #22c55e; }
+    .dot.amber { background: #f59e0b; }
+
+    /* Main 2-Column Studio Grid — Full Viewport Height */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 355px;
+      gap: 18px;
+      align-items: stretch;
+      min-height: calc(100vh - 86px);
+    }
+    @media (max-width: 940px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+    }
+
+    /* Left Upload / Video Stage Card */
+    .stage-card {
+      background: var(--card-white);
+      border: 2px solid var(--cyan-active);
+      border-radius: 22px;
+      height: calc(100vh - 86px);
+      min-height: 640px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.025);
+    }
+    .stage-card.dragover {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 5px rgba(0, 184, 230, 0.15);
+    }
+
+    /* Empty Upload State */
+    .upload-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 36px 24px;
+      width: 100%;
+    }
+
+    /* Iridescent rounded icon frame from screenshot */
+    .upload-icon-frame {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      padding: 2px;
+      background: linear-gradient(135deg, #38bdf8, #a855f7, #ec4899, #22c55e, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.16);
+    }
+    .upload-icon-inner {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #2c2c2e;
+    }
+
+    .upload-empty h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .upload-empty p {
+      font-size: 0.84rem;
+      color: #9a9a9e;
+      margin-bottom: 22px;
+    }
+
+    .choose-btn {
+      appearance: none;
+      border: 1px solid #e5e5ea;
+      background: #f4f4f6;
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .choose-btn:hover {
+      background: #e9e9ee;
+      transform: translateY(-1px);
+    }
+
+    .demo-link {
+      margin-top: 14px;
+      font-size: 0.77rem;
+      color: #0284c7;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .demo-link:hover {
+      color: #0369a1;
+    }
+
+    /* Loaded Video Stage — Full Height Optimized for Vertical 9:16 Videos */
+    .video-stage {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px;
+    }
+
+    .stage-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f4f4f6;
+      border: 1px solid #e5e5ea;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 60%;
+    }
+    .file-chip span.meta {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.74rem;
+    }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: #ededf0;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .view-switch button {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6e6e73;
+      cursor: pointer;
+    }
+    .view-switch button.active {
+      background: #ffffff;
+      color: #1c1c1e;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .video-viewport {
+      flex: 1;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a0d;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      height: calc(100vh - 165px);
+      min-height: 540px;
+      padding: 6px;
+    }
+
+    .vid-pane {
+      position: relative;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+    .video-viewport.split-mode .vid-pane {
+      max-width: calc(50% - 2px);
+    }
+
+    .vid-pane video {
+      height: 100%;
+      max-height: calc(100vh - 178px);
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      background: #000;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .video-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 5;
+      background: rgba(15, 15, 20, 0.75);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .video-tag.right-tag {
+      background: rgba(0, 184, 230, 0.88);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Audio Warning Banner & Badges */
+    .audio-warning-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #b45309;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+    }
+    .audio-warning-banner.visible {
+      display: flex;
+    }
+    .audio-badge-warn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+    .audio-badge-clean {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+
+    /* Colab OAuth Popup Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 22, 0.55);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #ffffff;
+      border: 1px solid #e2e2e6;
+      border-radius: 22px;
+      max-width: 480px;
+      width: 100%;
+      padding: 26px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    }
+    .modal-box h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1c1c1e;
+      margin-bottom: 6px;
+    }
+    .modal-box p {
+      font-size: 0.82rem;
+      color: #6e6e73;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+    .modal-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #d1d1d6;
+      font-size: 0.85rem;
+      font-family: Consolas, monospace;
+      margin: 10px 0 14px;
+      outline: none;
+    }
+    .modal-input:focus {
+      border-color: var(--cyan-active);
+    }
+
+    /* Progress Bar inside Stage */
+    .stage-progress {
+      margin-top: 12px;
+      background: #f5f5f7;
+      border: 1px solid #e5e5ea;
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: none;
+      transition: all 0.2s ease;
+    }
+    .stage-progress.visible {
+      display: block;
+    }
+    .stage-progress.done-state {
+      background: rgba(22, 163, 74, 0.08);
+      border-color: rgba(22, 163, 74, 0.35);
+    }
+    .stage-progress.error-state {
+      background: rgba(220, 38, 38, 0.08);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+    .prog-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #3a3a3c;
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+    .prog-track {
+      height: 8px;
+      background: #e2e2e7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00b8e6, #6366f1);
+      transition: width 0.18s ease;
+    }
+    .stage-progress.done-state .prog-fill {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+    }
+    .stage-progress.error-state .prog-fill {
+      background: #dc2626;
+    }
+
+    /* Right Control Card (Matches Screenshot) */
+    .control-card {
+      background: var(--card-right);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .control-group {
+      margin-bottom: 2px;
+    }
+
+    .group-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #6e6e73;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Segmented Pill Controls */
+    .seg-track {
+      display: flex;
+      background: var(--pill-track);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6e6e73;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+    .seg-btn.active {
+      background: var(--pill-active);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+    }
+
+    .engine-desc {
+      font-size: 0.79rem;
+      color: #86868b;
+      line-height: 1.45;
+      margin-top: 10px;
+      min-height: 34px;
+    }
+
+    /* Compact compute backend selector pill inside right panel */
+    .backend-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 9px;
+    }
+    .backend-chip {
+      flex: 1;
+      border: 1px solid #dcdce2;
+      background: #ededf0;
+      color: #48484a;
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 6px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .backend-chip.active {
+      background: #1c1c1e;
+      color: #ffffff;
+      border-color: #1c1c1e;
+    }
+
+    /* Primary Upscale Button at bottom of Right Card */
+    .upscale-cta {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      background: #1c1c1e;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    .upscale-cta:hover:not(:disabled) {
+      background: #000000;
+      transform: translateY(-1px);
+    }
+    .upscale-cta:disabled {
+      background: #e6e6ea;
+      color: #a1a1aa;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Expandable Bottom Drawer for Batch Queue, Outputs & Colab GPU Controls */
+    .drawer-section {
+      margin-top: 26px;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .drawer-section.open {
+      display: grid;
+    }
+    @media (max-width: 900px) {
+      .drawer-section.open {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .drawer-card {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+    .drawer-card h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .q-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .q-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: #f7f7f9;
+      border: 1px solid #e5e5ea;
+      border-radius: 12px;
+      font-size: 0.8rem;
+    }
+    .q-item.selected {
+      border-color: var(--cyan-active);
+      background: rgba(0, 184, 230, 0.06);
+    }
+    .q-name {
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .log-console {
+      background: #141417;
+      color: #a5f3fc;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 0.74rem;
+      padding: 12px;
+      border-radius: 12px;
+      height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-rainbow"></div>
+
+  <div class="page-wrap">
+    <!-- Header matching screenshot -->
+    <header class="header-row">
+      <div class="header-left">
+        <button class="back-btn" title="Toggle Queue & Colab GPU Settings" onclick="toggleDrawer()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <div class="title-group">
+          <h1>Upscale Video</h1>
+          <p>Create high-resolution outputs from your existing videos.</p>
+        </div>
+      </div>
+
+      <div class="header-pills" style="opacity:0.85;">
+        <span id="gpuPill" class="mini-pill" onclick="toggleDrawer()" title="Click to open Queue & Colab Drawer">
+          <span class="dot green"></span>
+          <span id="gpuPillText">GPU Ready</span>
+        </span>
+        <span id="colabPill" class="mini-pill" onclick="toggleDrawer()" title="Click to open Colab T4 Controls">
+          <span id="colabDot" class="dot amber"></span>
+          <span id="colabPillText">Colab T4</span>
+        </span>
+        <button id="drawerBtn" class="mini-pill" onclick="toggleDrawer()">
+          Queue (<span id="queueBadgeCount">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Studio -->
+    <main class="studio-grid">
+      <!-- Left Card: Upload / Video Stage -->
+      <section id="stageCard" class="stage-card">
+        <input
+          type="file"
+          id="fileInput"
+          accept="video/mp4,video/quicktime,video/webm,video/x-matroska"
+          multiple
+          style="display:none"
+          onchange="handleFiles(this.files)"
+        />
+
+        <!-- Empty State (Exact match to screenshot) -->
+        <div id="emptyState" class="upload-empty">
+          <div class="upload-icon-frame">
+            <div class="upload-icon-inner">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                <path d="M12 13v5"/>
+                <path d="m9.5 15.5 2.5-2.5 2.5 2.5"/>
+              </svg>
+            </div>
+          </div>
+          <h3>Upload your video</h3>
+          <p>Supported formats: MP4, MOV, WEBM</p>
+          <button class="choose-btn" onclick="document.getElementById('fileInput').click()">
+            Choose file
+          </button>
+          <button class="demo-link" onclick="createDemoClip()">
+            or load a 5-second 360p sample clip
+          </button>
+        </div>
+
+        <!-- Loaded Video State -->
+        <div id="loadedState" class="video-stage">
+          <div class="stage-topbar">
+            <div class="file-chip">
+              <span>🎬</span>
+              <span id="activeFileName" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">video.mp4</span>
+              <span id="activeFileMeta" class="meta">640×360</span>
+              <span id="activeAudioBadge"></span>
+            </div>
+
+            <div class="stage-actions">
+              <div class="view-switch">
+                <button id="tabOriginal" class="active" onclick="setPreviewMode('original')">Original</button>
+                <button id="tabUpscaled" onclick="setPreviewMode('upscaled')">Upscaled</button>
+                <button id="tabSplit" onclick="setPreviewMode('split')">Split Compare</button>
+              </div>
+              <button class="mini-pill" onclick="document.getElementById('fileInput').click()">+ Upload</button>
+              <a id="downloadCurrentBtn" class="mini-pill active-pill" href="#" download style="display:none;">⬇️ Save</a>
+            </div>
+          </div>
+
+          <div id="audioWarningBanner" class="audio-warning-banner">
+            <span id="audioWarningText">⚠️ Warning: Video ini masih memiliki track Audio! Pastikan audio dihapus jika untuk Time-Lapse / Stock Footage.</span>
+            <span class="audio-badge-warn">🔊 AUDIO DETECTED</span>
+          </div>
+
+          <div id="videoViewport" class="video-viewport">
+            <div id="leftPane" class="vid-pane">
+              <span id="leftTag" class="video-tag">Original</span>
+              <video id="inVideo" controls playsinline></video>
+            </div>
+            <div id="rightPane" class="vid-pane" style="display:none;">
+              <span id="rightTag" class="video-tag right-tag">Upscaled</span>
+              <video id="outVideo" controls playsinline></video>
+            </div>
+          </div>
+
+          <div id="stageProgress" class="stage-progress">
+            <div class="prog-row">
+              <span id="progTitle">Upscaling video...</span>
+              <span id="progPct">0%</span>
+            </div>
+            <div class="prog-track">
+              <div id="progFill" class="prog-fill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Card: Segmented Controls (Exact match to screenshot) -->
+      <aside class="control-card">
+        <div style="display:flex; flex-direction:column; gap:22px;">
+          <!-- 1. UPSCALE ENGINE -->
+          <div class="control-group">
+            <div class="group-label">
+              <span>UPSCALE ENGINE</span>
+            </div>
+            <div class="seg-track">
+              <button id="engStandard" class="seg-btn active" onclick="selectPresetEngine('standard')">Standard</button>
+              <button id="engPrecise" class="seg-btn" onclick="selectPresetEngine('precise')">Precise</button>
+            </div>
+            <div id="engineDescText" class="engine-desc">
+              Proteus — For all-purpose enhancement, balancing speed and quality
+            </div>
+            <div class="backend-row" title="Choose execution hardware">
+              <button id="hwFast" class="backend-chip active" onclick="selectHardware('local_ffmpeg')">⚡ Local Fast</button>
+              <button id="hwVulkan" class="backend-chip" onclick="selectHardware('local_vulkan')">🎮 Local GPU AI</button>
+              <button id="hwColab" class="backend-chip" onclick="selectHardware('colab_t4')">☁️ Colab T4</button>
+            </div>
+          </div>
+
+          <!-- 2. OUTPUT RESOLUTION -->
+          <div class="control-group">
+            <div class="group-label">
+              <span>OUTPUT RESOLUTION</span>
+            </div>
+            <div class="seg-track">
+              <button id="res1080p" class="seg-btn" onclick="selectResolution('1080p')">1080p</button>
+              <button id="res4K" class="seg-btn active" onclick="selectResolution('4K')">4K</button>
+            </div>
+          </div>
+
+          <!-- 3. OUTPUT FRAME RATE -->
+          <div class="control-group">
+            <div class="group-label">
+              <span>OUTPUT FRAME RATE</span>
+            </div>
+            <div class="seg-track">
+              <button class="seg-btn fps-btn active" data-fps="Original" onclick="selectFps('Original')">Original</button>
+              <button class="seg-btn fps-btn" data-fps="30" onclick="selectFps('30')">30</button>
+              <button class="seg-btn fps-btn" data-fps="60" onclick="selectFps('60')">60</button>
+              <button class="seg-btn fps-btn" data-fps="90" onclick="selectFps('90')">90</button>
+              <button class="seg-btn fps-btn" data-fps="120" onclick="selectFps('120')">120</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Button -->
+        <div>
+          <button id="upscaleBtn" class="upscale-cta" onclick="startUpscale()" disabled>
+            Upscale to 4K
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Collapsible Bottom Drawer: Batch Queue, Outputs & Google Colab T4 Controls -->
+    <section id="drawerSection" class="drawer-section">
+      <div class="drawer-card">
+        <h4>
+          <span>📂 Input & Output Video Queue</span>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-pill" onclick="createDemoClip()">+ 5s Demo Clip</button>
+            <button class="mini-pill" onclick="showEmptyUpload()">Reset Stage</button>
+          </div>
+        </h4>
+        <div id="queueList" class="q-list"></div>
+      </div>
+
+      <div class="drawer-card">
+        <h4>
+          <span>☁️ Google Colab T4 & Engine Logs</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="mini-pill" onclick="openColabAuthModal(false)">🔑 Colab Login</button>
+            <button class="mini-pill" onclick="colabAction('/api/colab-check')">📊 Check CU</button>
+            <button class="mini-pill" onclick="colabAction('/api/colab-stop')">🛑 Stop T4</button>
+            <a class="mini-pill" href="https://colab.research.google.com/github/yuvraj108c/4k-video-upscaler-colab/blob/main/4k_Video_Upscaler_Colab_(Real_ESRGAN).ipynb" target="_blank" rel="noopener">📓 Colab Web</a>
+          </div>
+        </h4>
+        <div id="colabInfoLine" style="font-size:0.75rem; color:#6e6e73; margin-bottom:6px;"></div>
+        <div id="terminalLog" class="log-console">Initializing...</div>
+      </div>
+    </section>
+
+    <!-- In-Dashboard Google Colab OAuth Modal -->
+    <div id="colabAuthModal" class="modal-overlay">
+      <div class="modal-box">
+        <h3>☁️ Hubungkan Google Colab GPU T4</h3>
+        <p>Untuk menyewa GPU T4 di Google Colab secara otomatis dari dashboard ini, hubungkan akun Google Anda sekali saja (token tersimpan di Windows Keyring):</p>
+
+        <a id="colabAuthLinkBtn" href="#" target="_blank" rel="noopener" class="upscale-cta" style="display:block; text-align:center; text-decoration:none; background:#0284c7; margin-bottom:14px;">
+          1. Buka Halaman Login Google (Tab Baru) ↗
+        </a>
+
+        <label style="font-size:0.76rem; font-weight:700; color:#48484a;">2. TEMPEL KODE OTORISASI GOOGLE (4/0AU...):</label>
+        <input id="colabAuthCodeInput" type="text" class="modal-input" placeholder="Tempel kode 4/0AU... di sini" />
+        <div id="colabAuthMsg" style="font-size:0.78rem; color:#dc2626; margin-bottom:10px; display:none;"></div>
+
+        <div style="display:flex; gap:10px;">
+          <button id="colabVerifyBtn" class="upscale-cta" style="flex:1;" onclick="submitColabAuthCode()">
+            Verifikasi & Simpan Token
+          </button>
+          <button class="choose-btn" onclick="closeColabAuthModal()">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // UI State matching screenshot controls
+    let selectedPreset = 'standard'; // 'standard' -> realesr-animevideov3 | 'precise' -> RealESRGAN_x4plus
+    let selectedHardware = 'local_ffmpeg'; // 'local_ffmpeg' | 'local_vulkan' | 'colab_t4'
+    let selectedResKey = '4K'; // '1080p' | '2K' | '4K'
+    let selectedFps = 'Original'; // 'Original' | '30' | '60' | '90' | '120'
+    let previewMode = 'original'; // 'original' | 'upscaled' | 'split'
+
+    let currentInputVideo = null;
+    let currentOutputVideo = null;
+    let forceEmptyStage = false;
+    let knownOutputs = new Set();
+    let jobActiveLocal = false;
+    let jobStartMs = 0;
+    let hasRunJobInSession = false;
+    let smoothPct = 0;
+    let fastPollTimer = null;
+
+    const resMap = {
+      '1080p': { api: 'FHD (1920 x 1080)', label: '1080p', dims: '1920 × 1080' },
+      '2K':    { api: '2k (2560 x 1440)',  label: '2K',    dims: '2560 × 1440' },
+      '4K':    { api: '4k (3840 x 2160)',  label: '4K',    dims: '3840 × 2160' }
+    };
+
+    // Drag & Drop on Left Stage Card
+    const stageCard = document.getElementById('stageCard');
+    stageCard.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      stageCard.classList.add('dragover');
+    });
+    stageCard.addEventListener('dragleave', () => stageCard.classList.remove('dragover'));
+    stageCard.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stageCard.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    function toggleDrawer() {
+      document.getElementById('drawerSection').classList.toggle('open');
+    }
+
+    function showEmptyUpload() {
+      forceEmptyStage = true;
+      document.getElementById('emptyState').style.display = 'flex';
+      document.getElementById('loadedState').style.display = 'none';
+    }
+
+    function selectPresetEngine(preset) {
+      selectedPreset = preset;
+      document.getElementById('engStandard').classList.toggle('active', preset === 'standard');
+      document.getElementById('engPrecise').classList.toggle('active', preset === 'precise');
+
+      const desc = document.getElementById('engineDescText');
+      if (preset === 'standard') {
+        desc.textContent = 'Proteus (realesr-animevideov3) — For all-purpose enhancement, balancing speed and quality';
+      } else {
+        desc.textContent = 'Artemis / RealESRGAN x4plus — Precise deep texture recovery and maximum detail clarity';
+      }
+    }
+
+    function selectHardware(hw) {
+      selectedHardware = hw;
+      document.getElementById('hwFast').classList.toggle('active', hw === 'local_ffmpeg');
+      document.getElementById('hwVulkan').classList.toggle('active', hw === 'local_vulkan');
+      document.getElementById('hwColab').classList.toggle('active', hw === 'colab_t4');
+    }
+
+    function selectResolution(resKey) {
+      selectedResKey = resKey;
+      document.getElementById('res1080p').classList.toggle('active', resKey === '1080p');
+      document.getElementById('res4K').classList.toggle('active', resKey === '4K');
+      updateCtaButton();
+    }
+
+    function selectFps(fps) {
+      selectedFps = fps;
+      document.querySelectorAll('.fps-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.fps === fps);
+      });
+    }
+
+    function updateCtaButton(isRunning = false, pct = 0) {
+      const btn = document.getElementById('upscaleBtn');
+      if (isRunning) {
+        btn.disabled = true;
+        btn.textContent = `Upscaling... ${pct}%`;
+        return;
+      }
+      const hasVideo = Boolean(currentInputVideo);
+      btn.disabled = !hasVideo;
+      btn.textContent = `Upscale to ${resMap[selectedResKey].label}`;
+    }
+
+    function setPreviewMode(mode) {
+      previewMode = mode;
+      document.getElementById('tabOriginal').classList.toggle('active', mode === 'original');
+      document.getElementById('tabUpscaled').classList.toggle('active', mode === 'upscaled');
+      document.getElementById('tabSplit').classList.toggle('active', mode === 'split');
+
+      const vp = document.getElementById('videoViewport');
+      const leftPane = document.getElementById('leftPane');
+      const rightPane = document.getElementById('rightPane');
+      const vIn = document.getElementById('inVideo');
+      const vOut = document.getElementById('outVideo');
+      const leftTag = document.getElementById('leftTag');
+      const rightTag = document.getElementById('rightTag');
+
+      vp.classList.toggle('split-mode', mode === 'split');
+
+      leftTag.textContent = currentInputVideo ? `Original (${currentInputVideo.width}×${currentInputVideo.height})` : 'Original';
+      rightTag.textContent = currentOutputVideo ? `Upscaled (${currentOutputVideo.width}×${currentOutputVideo.height})` : 'No output yet';
+
+      if (mode === 'original') {
+        leftPane.style.display = 'inline-flex';
+        rightPane.style.display = 'none';
+      } else if (mode === 'upscaled') {
+        leftPane.style.display = 'none';
+        rightPane.style.display = 'inline-flex';
+      } else {
+        leftPane.style.display = 'inline-flex';
+        rightPane.style.display = 'inline-flex';
+        vOut.currentTime = vIn.currentTime || 0;
+      }
+      updateAudioWarningUI();
+    }
+
+    // Keep Original & Upscaled synced during Split Compare
+    (function setupSplitVideoSync() {
+      const vIn = document.getElementById('inVideo');
+      const vOut = document.getElementById('outVideo');
+      let syncing = false;
+      vIn.addEventListener('play', () => {
+        if (previewMode === 'split' && !syncing) {
+          syncing = true;
+          vOut.currentTime = vIn.currentTime;
+          vOut.play().catch(() => {});
+          setTimeout(() => { syncing = false; }, 80);
+        }
+      });
+      vIn.addEventListener('pause', () => {
+        if (previewMode === 'split' && !syncing) {
+          syncing = true;
+          vOut.pause();
+          setTimeout(() => { syncing = false; }, 80);
+        }
+      });
+      vIn.addEventListener('seeked', () => {
+        if (previewMode === 'split' && !syncing) {
+          syncing = true;
+          vOut.currentTime = vIn.currentTime;
+          setTimeout(() => { syncing = false; }, 80);
+        }
+      });
+      vOut.addEventListener('play', () => {
+        if (previewMode === 'split' && !syncing) {
+          syncing = true;
+          vIn.currentTime = vOut.currentTime;
+          vIn.play().catch(() => {});
+          setTimeout(() => { syncing = false; }, 80);
+        }
+      });
+      vOut.addEventListener('pause', () => {
+        if (previewMode === 'split' && !syncing) {
+          syncing = true;
+          vIn.pause();
+          setTimeout(() => { syncing = false; }, 80);
+        }
+      });
+    })();
+
+    async function handleFiles(fileList) {
+      forceEmptyStage = false;
+      for (const file of fileList) {
+        await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'X-Filename': encodeURIComponent(file.name) },
+          body: file
+        });
+      }
+      await refreshStatus();
+    }
+
+    async function createDemoClip() {
+      forceEmptyStage = false;
+      await fetch('/api/create-demo', { method: 'POST', body: '{}' });
+      await refreshStatus();
+    }
+
+    async function colabAction(endpoint) {
+      await fetch(endpoint, { method: 'POST', body: '{}' });
+      setTimeout(refreshStatus, 600);
+    }
+
+    async function deleteVideo(endpoint, filename) {
+      await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename })
+      });
+      if (currentInputVideo && currentInputVideo.name === filename) currentInputVideo = null;
+      if (currentOutputVideo && currentOutputVideo.name === filename) currentOutputVideo = null;
+      await refreshStatus();
+    }
+
+    function renderProgressUI(pct, title, stateClass = '') {
+      const progBox = document.getElementById('stageProgress');
+      progBox.className = 'stage-progress visible' + (stateClass ? ` ${stateClass}` : '');
+      document.getElementById('progTitle').textContent = title;
+      document.getElementById('progPct').textContent = `${pct}%`;
+      document.getElementById('progFill').style.width = `${pct}%`;
+    }
+
+    function startSmoothProgressLoop() {
+      if (fastPollTimer) clearInterval(fastPollTimer);
+      fastPollTimer = setInterval(async () => {
+        if (!jobActiveLocal) {
+          clearInterval(fastPollTimer);
+          fastPollTimer = null;
+          return;
+        }
+        if (selectedHardware === 'local_ffmpeg') {
+          const elapsedSec = (Date.now() - jobStartMs) / 1000;
+          const totalFrames = (currentInputVideo && currentInputVideo.frames) ? currentInputVideo.frames : 120;
+          const estDuration = selectedResKey === '4K' ? Math.max(15.0, totalFrames * 0.14) : Math.max(4.0, totalFrames * 0.04);
+          const estPct = Math.min(88, Math.max(6, Math.round((elapsedSec / estDuration) * 85)));
+          if (estPct > smoothPct) {
+            smoothPct = estPct;
+          }
+        }
+        await refreshStatus();
+      }, 220);
+    }
+
+    let colabIsAuthenticated = false;
+    let runUpscaleAfterAuth = false;
+
+    async function openColabAuthModal(autoRunAfter = false) {
+      runUpscaleAfterAuth = autoRunAfter;
+      const modal = document.getElementById('colabAuthModal');
+      const linkBtn = document.getElementById('colabAuthLinkBtn');
+      const msgEl = document.getElementById('colabAuthMsg');
+      msgEl.style.display = 'none';
+      document.getElementById('colabAuthCodeInput').value = '';
+      linkBtn.textContent = 'Membuat link login Google...';
+      modal.classList.add('open');
+
+      try {
+        const res = await fetch('/api/colab-auth-url', { method: 'POST', body: '{}' });
+        const data = await res.json();
+        if (data.ok && data.auth_url) {
+          linkBtn.href = data.auth_url;
+          linkBtn.textContent = '1. Buka Halaman Login Google (Tab Baru) ↗';
+        } else {
+          msgEl.textContent = data.error || 'Gagal membuat link OAuth.';
+          msgEl.style.display = 'block';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Gagal menghubungi server lokal.';
+        msgEl.style.display = 'block';
+      }
+    }
+
+    function closeColabAuthModal() {
+      document.getElementById('colabAuthModal').classList.remove('open');
+    }
+
+    async function submitColabAuthCode() {
+      const code = document.getElementById('colabAuthCodeInput').value.trim();
+      const msgEl = document.getElementById('colabAuthMsg');
+      const btn = document.getElementById('colabVerifyBtn');
+      if (!code) {
+        msgEl.textContent = 'Silakan tempel kode otorisasi (4/0AU...) terlebih dahulu.';
+        msgEl.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      msgEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/colab-auth-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Verifikasi & Simpan Token';
+        if (!res.ok || !data.ok) {
+          msgEl.textContent = data.error || 'Kode otorisasi ditolak.';
+          msgEl.style.display = 'block';
+          return;
+        }
+        colabIsAuthenticated = true;
+        closeColabAuthModal();
+        await refreshStatus();
+        if (runUpscaleAfterAuth) {
+          runUpscaleAfterAuth = false;
+          await startUpscale();
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'Verifikasi & Simpan Token';
+        msgEl.textContent = 'Error jaringan saat verifikasi.';
+        msgEl.style.display = 'block';
+      }
+    }
+
+    async function startUpscale() {
+      if (!currentInputVideo) return;
+      const resolution = resMap[selectedResKey].api;
+      const model = selectedPreset === 'precise' ? 'RealESRGAN_x4plus' : 'realesr-animevideov3';
+      const engine = selectedHardware;
+
+      if (engine === 'colab_t4' && !colabIsAuthenticated) {
+        await openColabAuthModal(true);
+        return;
+      }
+
+      hasRunJobInSession = true;
+      jobActiveLocal = true;
+      jobStartMs = Date.now();
+      smoothPct = 6;
+      renderProgressUI(6, `Starting ${resMap[selectedResKey].label} upscale (${currentInputVideo.name})...`);
+      updateCtaButton(true, 6);
+
+      const res = await fetch('/api/upscale', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          resolution,
+          model,
+          engine,
+          fps: selectedFps,
+          files: [currentInputVideo.name]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        jobActiveLocal = false;
+        renderProgressUI(0, data.error || 'Failed to start upscaling.', 'error-state');
+        updateCtaButton(false);
+        alert(data.error || 'Failed to start upscaling.');
+        return;
+      }
+      startSmoothProgressLoop();
+    }
+
+    const audioCache = new Map();
+
+    async function detectUrlHasAudio(url, serverFlag) {
+      if (typeof serverFlag === 'boolean') {
+        audioCache.set(url, serverFlag);
+        return serverFlag;
+      }
+      if (audioCache.has(url)) return audioCache.get(url);
+      try {
+        const chunkSize = 262144; // 256 KB
+        const r1 = await fetch(url, { headers: { Range: `bytes=0-${chunkSize - 1}` } });
+        const b1 = await r1.arrayBuffer();
+        const t1 = new TextDecoder('latin1').decode(b1);
+        if (t1.includes('soun') || t1.includes('mp4a') || t1.includes('Opus') || t1.includes('A_OPUS') || t1.includes('A_VORBIS')) {
+          audioCache.set(url, true);
+          return true;
+        }
+        const cr = r1.headers.get('Content-Range');
+        if (cr && cr.includes('/')) {
+          const total = parseInt(cr.split('/')[1], 10);
+          if (total > chunkSize) {
+            const start = Math.max(0, total - chunkSize);
+            const r2 = await fetch(url, { headers: { Range: `bytes=${start}-${total - 1}` } });
+            const b2 = await r2.arrayBuffer();
+            const t2 = new TextDecoder('latin1').decode(b2);
+            if (t2.includes('soun') || t2.includes('mp4a')) {
+              audioCache.set(url, true);
+              return true;
+            }
+          }
+        }
+        audioCache.set(url, false);
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function updateAudioWarningUI() {
+      const banner = document.getElementById('audioWarningBanner');
+      const warnText = document.getElementById('audioWarningText');
+      const badgeEl = document.getElementById('activeAudioBadge');
+      const leftTag = document.getElementById('leftTag');
+      const rightTag = document.getElementById('rightTag');
+
+      let inHasAudio = false;
+      let outHasAudio = false;
+
+      if (currentInputVideo) {
+        inHasAudio = await detectUrlHasAudio(currentInputVideo.url, currentInputVideo.has_audio);
+      }
+      if (currentOutputVideo) {
+        outHasAudio = await detectUrlHasAudio(currentOutputVideo.url, currentOutputVideo.has_audio);
+      }
+
+      if (currentInputVideo) {
+        leftTag.textContent = `Original (${currentInputVideo.width}×${currentInputVideo.height})${inHasAudio ? ' • ⚠️ Audio' : ' • 🔇 No Audio'}`;
+      }
+      if (currentOutputVideo) {
+        rightTag.textContent = `Upscaled (${currentOutputVideo.width}×${currentOutputVideo.height})${outHasAudio ? ' • ⚠️ Audio' : ' • 🔇 No Audio'}`;
+      }
+
+      if (inHasAudio || outHasAudio) {
+        const which = (inHasAudio && outHasAudio)
+          ? 'Video Input & Output masih memiliki track Audio!'
+          : (inHasAudio ? 'Video Input masih memiliki track Audio!' : 'Video Output masih memiliki track Audio!');
+        warnText.textContent = `⚠️ Warning: ${which} (Hati-hati untuk video Time-Lapse / Microstock yang wajib tanpa suara).`;
+        banner.classList.add('visible');
+        badgeEl.innerHTML = `<span class="audio-badge-warn">🔊 Has Audio</span>`;
+      } else if (currentInputVideo) {
+        banner.classList.remove('visible');
+        badgeEl.innerHTML = `<span class="audio-badge-clean">🔇 No Audio</span>`;
+      } else {
+        banner.classList.remove('visible');
+        badgeEl.innerHTML = '';
+      }
+    }
+
+    function loadInputToStage(videoObj) {
+      forceEmptyStage = false;
+      currentInputVideo = videoObj;
+      const vIn = document.getElementById('inVideo');
+      const cacheUrl = `${videoObj.url}?t=${videoObj.mtime || 1}`;
+      if (vIn.getAttribute('data-src') !== cacheUrl) {
+        vIn.src = cacheUrl;
+        vIn.setAttribute('data-src', cacheUrl);
+      }
+      document.getElementById('activeFileName').textContent = videoObj.name;
+      document.getElementById('activeFileMeta').textContent = `${videoObj.width}×${videoObj.height} • ${videoObj.duration}s • ${videoObj.fps}fps`;
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('loadedState').style.display = 'flex';
+      setPreviewMode(previewMode);
+      updateCtaButton(jobActiveLocal, smoothPct);
+      updateAudioWarningUI();
+    }
+
+    function loadOutputToStage(videoObj) {
+      currentOutputVideo = videoObj;
+      const vOut = document.getElementById('outVideo');
+      const cacheUrl = `${videoObj.url}?t=${videoObj.mtime || Date.now()}`;
+      if (vOut.getAttribute('data-src') !== cacheUrl) {
+        vOut.src = cacheUrl;
+        vOut.setAttribute('data-src', cacheUrl);
+      }
+      const dlBtn = document.getElementById('downloadCurrentBtn');
+      dlBtn.href = videoObj.url;
+      dlBtn.download = videoObj.name;
+      dlBtn.style.display = 'inline-flex';
+      updateAudioWarningUI();
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const st = await res.json();
+
+        colabIsAuthenticated = Boolean(st.colab_authenticated);
+        document.getElementById('gpuPillText').textContent = st.local_gpu.split(',')[0];
+        document.getElementById('colabDot').className = 'dot ' + (st.colab_authenticated ? 'green' : 'amber');
+        document.getElementById('colabPillText').textContent = st.colab_authenticated ? 'Colab T4 Ready' : 'Login Colab T4';
+        document.getElementById('colabPill').onclick = () => st.colab_authenticated ? toggleDrawer() : openColabAuthModal(false);
+        document.getElementById('queueBadgeCount').textContent = st.input_videos.length + st.output_videos.length;
+
+        const serverRunning = st.job_status === 'running';
+        if (serverRunning) {
+          jobActiveLocal = true;
+          const realPct = st.progress_pct > 5 ? st.progress_pct : Math.max(smoothPct, st.progress_pct);
+          smoothPct = realPct;
+          renderProgressUI(realPct, st.job_title);
+          updateCtaButton(true, realPct);
+        } else if (jobActiveLocal && st.job_status === 'completed' && (Date.now() - jobStartMs > 700)) {
+          // Ensure smooth finish to 100% even for ultra-fast 1-2s Local Fast jobs
+          jobActiveLocal = false;
+          smoothPct = 100;
+          const elapsed = ((Date.now() - jobStartMs) / 1000).toFixed(1);
+          renderProgressUI(100, `✅ ${st.job_title} (Total: ${elapsed}s) — Split Compare Ready`, 'done-state');
+          updateCtaButton(false);
+          setPreviewMode('split');
+        } else if (st.job_status === 'error') {
+          jobActiveLocal = false;
+          renderProgressUI(st.progress_pct || 100, `❌ ${st.job_title}`, 'error-state');
+          updateCtaButton(false);
+        } else if (!jobActiveLocal && hasRunJobInSession && st.job_status === 'completed') {
+          updateCtaButton(false);
+        } else if (!jobActiveLocal) {
+          updateCtaButton(false);
+        }
+
+        // Auto-select latest input video if none selected and user didn't force empty view
+        if (!forceEmptyStage && st.input_videos.length > 0) {
+          const found = currentInputVideo
+            ? st.input_videos.find(v => v.name === currentInputVideo.name) || st.input_videos[0]
+            : st.input_videos[0];
+          loadInputToStage(found);
+        } else if (st.input_videos.length === 0) {
+          currentInputVideo = null;
+          document.getElementById('emptyState').style.display = 'flex';
+          document.getElementById('loadedState').style.display = 'none';
+          updateCtaButton(false);
+        }
+
+        // Auto-select newest output video (tracking name + mtime so re-upscaling same file triggers update)
+        if (st.output_videos.length > 0) {
+          const newestOut = st.output_videos[0];
+          const outKey = `${newestOut.name}:${newestOut.mtime}`;
+          const isNewArrival = !knownOutputs.has(outKey);
+          const wasFirstLoad = knownOutputs.size === 0;
+          loadOutputToStage(newestOut);
+          if (isNewArrival || wasFirstLoad) {
+            setPreviewMode('split');
+          }
+          knownOutputs = new Set(st.output_videos.map(v => `${v.name}:${v.mtime}`));
+        }
+
+        // Render Drawer Queue List
+        const qList = document.getElementById('queueList');
+        const inItems = st.input_videos.map(v => `
+          <div class="q-item ${currentInputVideo && currentInputVideo.name === v.name ? 'selected' : ''}">
+            <div style="cursor:pointer; flex:1; overflow:hidden;" onclick='loadInputToStage(${JSON.stringify(v)})'>
+              <div class="q-name">🎬 [INPUT] ${v.name}</div>
+              <div class="q-sub">${v.width}×${v.height} • ${v.duration}s (${v.fps}fps) • ${v.size_mb} MB</div>
+            </div>
+            <button class="mini-pill" onclick="deleteVideo('/api/delete-input', '${v.name}')">✕</button>
+          </div>
+        `);
+        const outItems = st.output_videos.map(v => `
+          <div class="q-item">
+            <div style="cursor:pointer; flex:1; overflow:hidden;" onclick='loadOutputToStage(${JSON.stringify(v)}); setPreviewMode("upscaled");'>
+              <div class="q-name">✨ [OUTPUT] ${v.name}</div>
+              <div class="q-sub"><b>${v.width}×${v.height}</b> • ${v.duration}s (${v.fps}fps) • ${v.size_mb} MB</div>
+            </div>
+            <a class="mini-pill active-pill" href="${v.url}" download="${v.name}">⬇️</a>
+            <button class="mini-pill" onclick="deleteVideo('/api/delete-output', '${v.name}')">✕</button>
+          </div>
+        `);
+        qList.innerHTML = [...outItems, ...inItems].join('') || '<div class="q-sub">No videos in queue yet.</div>';
+
+        document.getElementById('colabInfoLine').textContent = `Sessions: ${st.colab_sessions} | Usage: ${st.colab_usage}`;
+        const term = document.getElementById('terminalLog');
+        term.textContent = st.logs.join('\n');
+        term.scrollTop = term.scrollHeight;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    refreshStatus();
+    setInterval(refreshStatus, 1500);
+  </script>
+</body>
+</html>
